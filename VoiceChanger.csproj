@@ -1,0 +1,119 @@
+<!-- 파일경로: C:\VoiceChanger\VoiceChanger.csproj -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- 4단계: 트레이 아이콘(NotifyIcon)·컬러 피커(ColorDialog) 전용. 전역 using 없음(ImplicitUsings=disable) -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>VoiceChanger</RootNamespace>
+    <AssemblyName>VoiceChanger</AssemblyName>
+    <Product>VoiceChanger Suite</Product>
+    <Version>4.5.1</Version>
+    <FileVersion>4.5.1.0</FileVersion>
+    <!-- 커스텀 앱 아이콘(exe/작업 표시줄/바로가기). 창·트레이는 같은 파일을 리소스로 읽는다 -->
+    <ApplicationIcon>Assets\VoiceChanger.ico</ApplicationIcon>
+    <!-- XAML 없이 코드로 App 을 구성(VoiceChanger.Program.Main) -->
+    <StartupObject>VoiceChanger.Program</StartupObject>
+    <!-- 코드 전용 WPF: 예전 버전 폴더에 남은 App.xaml / MainWindow.xaml 등이 섞여도 빌드에 끌려 들어오지 않게 함 -->
+    <EnableDefaultPageItems>false</EnableDefaultPageItems>
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>x64</Platforms>
+    <SatelliteResourceLanguages>en;ko</SatelliteResourceLanguages>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!-- 단일 파일 게시 기본값 (build.bat 에서 명시적으로도 전달) -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <!-- 2단계: GPU(DirectML: GTX 1660S 등 DX12 GPU) 가속 ONNX 추론 -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" Version="1.20.1" />
+    <!-- 2단계: Plugins\*.cs 런타임 C# 스크립트 컴파일 -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" />
+    <!-- 3단계: OGG Vorbis 디코더(실패 시 ffmpeg 변환 폴백) -->
+    <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
+    <!-- 3단계: Windows 시스템 TTS(SAPI) / SAPI 음성 인식 폴백 -->
+    <PackageReference Include="System.Speech" Version="9.0.0" />
+    <!-- 4단계: GitHub 토큰 DPAPI 암호화(ProtectedData)는 .NET 10 Windows Desktop 런타임에 포함되어 별도 패키지 불필요(NU1510 경고 제거) -->
+  </ItemGroup>
+
+  <!-- 앱 아이콘을 매니페스트 리소스로도 포함(단일 파일에서도 경로 없이 로드) -->
+  <ItemGroup>
+    <None Remove="Assets\VoiceChanger.ico" />
+    <EmbeddedResource Include="Assets\VoiceChanger.ico" LogicalName="VoiceChanger.AppIcon.ico" />
+  </ItemGroup>
+
+  <!-- 오프라인 사용설명서: 단일 파일 exe 안에 묶지 않고 옆 폴더(Docs\)로 복사 -->
+  <ItemGroup>
+    <None Update="Docs\**">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </None>
+  </ItemGroup>
+
+  <!-- 산출물 폴더가 컴파일 대상에 섞이지 않도록 제외 -->
+  <ItemGroup>
+    <Compile Remove="Output\**" />
+    <None Remove="Output\**" />
+    <Page Remove="Output\**" />
+    <Compile Remove="Logs\**" />
+    <None Remove="Logs\**" />
+    <Compile Remove="Config\settings*.json" />
+    <!-- 런타임 리소스 폴더: 플러그인 스크립트는 앱이 실행 중 컴파일하므로 빌드에서 제외 -->
+    <Compile Remove="Plugins\**" />
+    <None Remove="Plugins\**" />
+    <Compile Remove="Models\**" />
+    <None Remove="Models\**" />
+    <Compile Remove="Presets\**" />
+    <None Remove="Presets\**" />
+    <Compile Remove="Sounds\**" />
+    <None Remove="Sounds\**" />
+    <Compile Remove="Scripts\**" />
+    <None Remove="Scripts\**" />
+    <Compile Remove="Tools\**" />
+    <None Remove="Tools\**" />
+    <Compile Remove="Recordings\**" />
+    <None Remove="Recordings\**" />
+    <Compile Remove="Exports\**" />
+    <None Remove="Exports\**" />
+  </ItemGroup>
+
+  <!-- 업데이트 안전장치: 압축을 한 단계 안쪽에 푼 사본(VoiceChanger\ 등 하위 폴더에 *.csproj 가 또 있는 경우),
+       setup/build 가 옮겨 둔 이전 버전 파일(Backup\), 예전 XAML 코드 숨김 파일(*.xaml.cs)이
+       같은 타입을 중복 정의해 빌드가 수백 개 오류로 깨지는 것을 막는다 -->
+  <ItemGroup>
+    <_VcNestedProject Include="*\**\*.csproj" Exclude="bin\**;obj\**" />
+    <Compile Remove="@(_VcNestedProject->'%(RelativeDir)**')" />
+    <None Remove="@(_VcNestedProject->'%(RelativeDir)**')" />
+    <EmbeddedResource Remove="@(_VcNestedProject->'%(RelativeDir)**')" />
+    <Compile Remove="VoiceChanger\**" />
+    <None Remove="VoiceChanger\**" />
+    <EmbeddedResource Remove="VoiceChanger\**" />
+    <Compile Remove="Backup\**" />
+    <None Remove="Backup\**" />
+    <EmbeddedResource Remove="Backup\**" />
+    <Compile Remove="**\*.xaml.cs" />
+    <None Remove="**\*.xaml" />
+    <None Remove="source-manifest.txt" />
+  </ItemGroup>
+
+</Project>
